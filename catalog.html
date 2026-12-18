@@ -262,6 +262,21 @@
   const SUPABASE_ANON_KEY = "sb_publishable_UkqihD8tVKi5Y9Ih6n418A_6r5GhMCc";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+  function safeImageUrl(value) {
+    try {
+      const url = new URL(String(value || ""));
+      return url.protocol === "https:" ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
   let allProducts = [];
   let currentCategory = "all";
   let currentSearch = "";
@@ -314,16 +329,16 @@
     gridEl.innerHTML = "";
     products.forEach(function(product) {
       const card = document.createElement("a");
-      card.href = "product.html?id=" + product.id;
+      card.href = "product.html?id=" + encodeURIComponent(product.id);
       card.className = "product-card";
       const isLow = product.stock > 0 && product.stock <= 2;
       const isOut = product.stock <= 0;
       card.innerHTML = `
         <div class="img-wrap">
-          <img src="${product.image_url}" alt="${product.name}">
+          <img src="${escapeHtml(safeImageUrl(product.image_url))}" alt="${escapeHtml(product.name)}">
         </div>
         <div class="info">
-          <h3>${product.name}</h3>
+          <h3>${escapeHtml(product.name)}</h3>
           <div class="price">$${Number(product.price).toFixed(2)}</div>
           ${isOut ? '<span class="low-stock-tag">Out of stock</span>' : (isLow ? '<span class="low-stock-tag">Only ' + product.stock + ' left</span>' : '')}
         </div>
