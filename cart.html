@@ -229,6 +229,21 @@
   const SUPABASE_ANON_KEY = "sb_publishable_UkqihD8tVKi5Y9Ih6n418A_6r5GhMCc";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+  function safeImageUrl(value) {
+    try {
+      const url = new URL(String(value || ""));
+      return url.protocol === "https:" ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
   const CART_KEY = "emb_sparkly_cart";
 
   function getCart() {
@@ -324,19 +339,19 @@
       totalWeight += item.weight_kg * item.quantity;
 
       itemsHtml += `
-        <div class="cart-item" data-id="${item.id}">
-          <img src="${item.image_url}" alt="${item.name}">
+        <div class="cart-item" data-id="${escapeHtml(item.id)}">
+          <img src="${escapeHtml(safeImageUrl(item.image_url))}" alt="${escapeHtml(item.name)}">
           <div class="info">
-            <h3>${item.name}</h3>
+            <h3>${escapeHtml(item.name)}</h3>
             <div class="unit-price">$${Number(item.price).toFixed(2)} each</div>
           </div>
           <div class="qty-controls">
-            <button type="button" class="qty-minus" data-id="${item.id}">-</button>
+            <button type="button" class="qty-minus" data-id="${escapeHtml(item.id)}">-</button>
             <span>${item.quantity}</span>
-            <button type="button" class="qty-plus" data-id="${item.id}">+</button>
+            <button type="button" class="qty-plus" data-id="${escapeHtml(item.id)}">+</button>
           </div>
           <div class="line-total">$${lineTotal.toFixed(2)}</div>
-          <button class="remove-btn" data-id="${item.id}">Remove</button>
+          <button class="remove-btn" data-id="${escapeHtml(item.id)}">Remove</button>
         </div>
       `;
     });
