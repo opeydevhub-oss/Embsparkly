@@ -247,7 +247,6 @@
   let subtotal = 0;
   let shipping = 0;
   let total = 0;
-  let currentUser = null;
 
   async function initCheckout() {
     const { data: { session } } = await supabaseClient.auth.getSession();
@@ -263,8 +262,6 @@
       `;
       return;
     }
-
-    currentUser = session.user;
 
     const cart = getCart();
     if (cart.length === 0) {
@@ -401,43 +398,21 @@
 
       const shippingAddress = `${fullName}, ${street}, ${city}, ${state} ${zip}, USA`;
 
-      const { data: orderRow, error: orderError } = await supabaseClient
-        .from("orders")
-        .insert({
-          user_id: currentUser.id,
-          status: "pending",
-          total: total,
-          shipping_address: shippingAddress,
-          phone: phone,
-          customer_notes: notes,
-          customer_email: currentUser.email
+      const { data: orderId, error: orderError } = await supabaseClient.rpc("place_order", {
+        p_shipping_address: shippingAddress,
+        p_phone: phone,
+        p_customer_notes: notes,
+        p_items: validCart.map(function(item) {
+          return { product_id: item.id, quantity: item.quantity };
         })
-        .select()
-        .single();
-
-      if (orderError) throw new Error(orderError.message);
-
-      const orderItemsPayload = validCart.map(function(item) {
-        return {
-          order_id: orderRow.id,
-          product_id: item.id,
-          quantity: item.quantity,
-          price: item.price
-        };
       });
 
-      const { error: itemsError } = await supabaseClient
-        .from("order_items")
-        .insert(orderItemsPayload);
-
-      if (itemsError) throw new Error(itemsError.message);
-
-      // The order_items database trigger decrements stock after each inserted line item.
-      // Keep this operation server-side; do not call the privileged RPC from the browser.
+      if (orderError) throw new Error(orderError.message);
+      if (!orderId) throw new Error("The order could not be confirmed. Please try again.");
 
       localStorage.removeItem(CART_KEY);
 
-      window.location.href = "order-confirmation.html?order_id=" + orderRow.id;
+      window.location.href = "order-confirmation.html?order_id=" + encodeURIComponent(orderId);
 
     } catch (err) {
       messageEl.textContent = err.message || "Something went wrong. Please try again.";
