@@ -228,7 +228,7 @@
 
       const itemsHtml = (order.order_items || []).map(function(item) {
         const productName = item.products ? item.products.name : "Item";
-        return `<div>${escapeHtml(item.quantity)} x ${escapeHtml(productName)} - ${Number(item.price).toFixed(2)}</div>`;
+        return `<div>${escapeHtml(item.quantity)} x ${escapeHtml(productName)} - $${Number(item.price).toFixed(2)}</div>`;
       }).join("");
 
       const card = document.createElement("div");
