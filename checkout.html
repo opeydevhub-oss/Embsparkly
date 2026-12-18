@@ -406,7 +406,6 @@
         .insert({
           user_id: currentUser.id,
           status: "pending",
-          total: total,
           shipping_address: shippingAddress,
           phone: phone,
           customer_notes: notes,
@@ -417,12 +416,12 @@
 
       if (orderError) throw new Error(orderError.message);
 
+      // The database derives item prices, reserves stock, and calculates the final order total.
       const orderItemsPayload = validCart.map(function(item) {
         return {
           order_id: orderRow.id,
           product_id: item.id,
           quantity: item.quantity,
-          price: item.price
         };
       });
 
