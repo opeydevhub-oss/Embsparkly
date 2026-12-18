@@ -161,6 +161,13 @@
   const SUPABASE_ANON_KEY = "sb_publishable_UkqihD8tVKi5Y9Ih6n418A_6r5GhMCc";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+
   function getOrderIdFromUrl() {
     const params = new URLSearchParams(window.location.search);
     return params.get("order_id");
@@ -200,7 +207,7 @@
       const productName = item.products ? item.products.name : "Item";
       itemsHtml += `
         <div class="order-line">
-          <span>${item.quantity} x ${productName}</span>
+          <span>${escapeHtml(item.quantity)} x ${escapeHtml(productName)}</span>
           <span>$${lineTotal.toFixed(2)}</span>
         </div>
       `;
@@ -223,10 +230,10 @@
 
       <div class="card">
         <h2>Delivery Details</h2>
-        <div class="meta-line"><strong>Ships to:</strong> ${order.shipping_address || "Not provided"}</div>
-        <div class="meta-line"><strong>Phone:</strong> ${order.phone || "Not provided"}</div>
-        ${order.customer_notes ? `<div class="meta-line"><strong>Notes:</strong> ${order.customer_notes}</div>` : ""}
-        <div class="meta-line"><strong>Status:</strong> ${order.status}</div>
+        <div class="meta-line"><strong>Ships to:</strong> ${escapeHtml(order.shipping_address || "Not provided")}</div>
+        <div class="meta-line"><strong>Phone:</strong> ${escapeHtml(order.phone || "Not provided")}</div>
+        ${order.customer_notes ? `<div class="meta-line"><strong>Notes:</strong> ${escapeHtml(order.customer_notes)}</div>` : ""}
+        <div class="meta-line"><strong>Status:</strong> ${escapeHtml(order.status)}</div>
       </div>
 
       <div class="action-row">

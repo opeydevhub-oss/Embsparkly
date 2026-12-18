@@ -211,6 +211,13 @@
   const SUPABASE_ANON_KEY = "sb_publishable_UkqihD8tVKi5Y9Ih6n418A_6r5GhMCc";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+
   const CART_KEY = "emb_sparkly_cart";
 
   function getCart() {
@@ -317,7 +324,7 @@
       totalWeight += item.weight_kg * item.quantity;
       itemsHtml += `
         <div class="order-line">
-          <span>${item.quantity} x ${item.name}</span>
+          <span>${escapeHtml(item.quantity)} x ${escapeHtml(item.name)}</span>
           <span>$${lineTotal.toFixed(2)}</span>
         </div>
       `;

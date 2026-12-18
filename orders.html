@@ -171,6 +171,13 @@
   const SUPABASE_ANON_KEY = "sb_publishable_UkqihD8tVKi5Y9Ih6n418A_6r5GhMCc";
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+
   async function loadOrders() {
     const container = document.getElementById("orders-container");
     const { data: { session } } = await supabaseClient.auth.getSession();
@@ -217,10 +224,11 @@
     orders.forEach(function(order) {
       const shortId = order.id.slice(0, 8);
       const dateStr = new Date(order.created_at).toLocaleDateString();
+      const status = ["pending", "processing", "shipped", "delivered", "cancelled"].includes(order.status) ? order.status : "pending";
 
       const itemsHtml = (order.order_items || []).map(function(item) {
         const productName = item.products ? item.products.name : "Item";
-        return `<div>${item.quantity} x ${productName} - $${Number(item.price).toFixed(2)}</div>`;
+        return `<div>${escapeHtml(item.quantity)} x ${escapeHtml(productName)} - $${Number(item.price).toFixed(2)}</div>`;
       }).join("");
 
       const card = document.createElement("div");
@@ -230,12 +238,12 @@
           <div>
             <div class="order-id">Order #${shortId}</div>
             <div class="order-date">${dateStr}</div>
-            <span class="status-pill status-${order.status}">${order.status}</span>
+            <span class="status-pill status-${status}">${escapeHtml(status)}</span>
           </div>
           <div class="order-total">$${Number(order.total).toFixed(2)}</div>
         </div>
         <div class="order-items-list">${itemsHtml || "<div>No items recorded</div>"}</div>
-        <div class="order-meta">Ships to: ${order.shipping_address || "N/A"}</div>
+        <div class="order-meta">Ships to: ${escapeHtml(order.shipping_address || "N/A")}</div>
       `;
       container.appendChild(card);
     });
