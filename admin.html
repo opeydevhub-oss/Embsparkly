@@ -711,7 +711,7 @@
     const status = ["pending", "processing", "shipped", "delivered", "cancelled"].includes(order.status) ? order.status : "pending";
     const itemsHtml = (order.order_items || []).map(function(item) {
       const productName = item.products ? item.products.name : "Item";
-      return `<div>${escapeHtml(item.quantity)} x ${escapeHtml(productName)} - ${Number(item.price).toFixed(2)}</div>`;
+      return `<div>${escapeHtml(item.quantity)} x ${escapeHtml(productName)} - $${Number(item.price).toFixed(2)}</div>`;
     }).join("");
 
     const shortId = order.id.slice(0, 8);
