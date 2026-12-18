@@ -476,6 +476,21 @@
 
   const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char];
+    });
+  }
+
+  function safeImageUrl(value) {
+    try {
+      const url = new URL(String(value || ""));
+      return url.protocol === "https:" ? url.href : "";
+    } catch {
+      return "";
+    }
+  }
+
   const gateScreen = document.getElementById("gate-screen");
   const gateMessage = document.getElementById("gate-message");
   const gateLoginLink = document.getElementById("gate-login-link");
@@ -612,12 +627,12 @@
       const row = document.createElement("div");
       row.className = "product-row" + (isLow ? " low-stock" : "");
       row.innerHTML = `
-        <img src="${product.image_url}" alt="${product.name}">
+        <img src="${escapeHtml(safeImageUrl(product.image_url))}" alt="${escapeHtml(product.name)}">
         <div class="info">
-          <h3>${product.name}</h3>
+          <h3>${escapeHtml(product.name)}</h3>
           <p>$${Number(product.price).toFixed(2)} &middot; Stock: ${product.stock} ${isLow ? '<span class="stock-badge">Low</span>' : ''}</p>
         </div>
-        <button class="delete-btn" data-id="${product.id}">Delete</button>
+        <button class="delete-btn" data-id="${escapeHtml(product.id)}">Delete</button>
       `;
       listEl.appendChild(row);
     });
@@ -693,41 +708,42 @@
     const card = document.createElement("div");
     card.className = "order-card";
 
+    const status = ["pending", "processing", "shipped", "delivered", "cancelled"].includes(order.status) ? order.status : "pending";
     const itemsHtml = (order.order_items || []).map(function(item) {
       const productName = item.products ? item.products.name : "Item";
-      return `<div>${item.quantity} x ${productName} - $${Number(item.price).toFixed(2)}</div>`;
+      return `<div>${escapeHtml(item.quantity)} x ${escapeHtml(productName)} - ${Number(item.price).toFixed(2)}</div>`;
     }).join("");
 
     const shortId = order.id.slice(0, 8);
     const dateStr = new Date(order.created_at).toLocaleDateString();
     const phone = order.phone ? order.phone.replace(/[^0-9]/g, "") : "";
-    const waMessage = encodeURIComponent(`Hi, this is EMB_Sparkly regarding your order #${shortId}. Current status: ${order.status}.`);
+    const waMessage = encodeURIComponent(`Hi, this is EMB_Sparkly regarding your order #${shortId}. Current status: ${status}.`);
     const waLink = phone ? `https://wa.me/${phone}?text=${waMessage}` : null;
 
     card.innerHTML = `
       <div class="order-card-top">
         <div>
           <div class="order-id">Order #${shortId} &middot; ${dateStr}</div>
-          <span class="status-pill status-${order.status}">${order.status}</span>
+          <span class="status-pill status-${status}">${escapeHtml(status)}</span>
         </div>
         <div class="order-total">$${Number(order.total).toFixed(2)}</div>
       </div>
       <div class="order-items-list">${itemsHtml || "<div>No items recorded</div>"}</div>
       <div class="order-meta">
-        ${order.customer_email ? `<div>Email: ${order.customer_email}</div>` : ""}
-        ${order.phone ? `<div>Phone: ${order.phone}</div>` : ""}
-        ${order.shipping_address ? `<div>Ships to: ${order.shipping_address}</div>` : ""}
-        ${order.customer_notes ? `<div>Note: ${order.customer_notes}</div>` : ""}
+        ${order.customer_email ? `<div>Email: ${escapeHtml(order.customer_email)}</div>` : ""}
+        ${order.phone ? `<div>Phone: ${escapeHtml(order.phone)}</div>` : ""}
+        ${order.shipping_address ? `<div>Ships to: ${escapeHtml(order.shipping_address)}</div>` : ""}
+        ${order.customer_notes ? `<div>Note: ${escapeHtml(order.customer_notes)}</div>` : ""}
       </div>
       <div class="order-actions">
-        <select data-order-id="${order.id}" class="status-select">
-          <option value="pending" ${order.status === "pending" ? "selected" : ""}>Pending</option>
-          <option value="processing" ${order.status === "processing" ? "selected" : ""}>Processing</option>
-          <option value="shipped" ${order.status === "shipped" ? "selected" : ""}>Shipped</option>
-          <option value="delivered" ${order.status === "delivered" ? "selected" : ""}>Delivered</option>
-          <option value="cancelled" ${order.status === "cancelled" ? "selected" : ""}>Cancelled</option>
+        <select data-order-id="${escapeHtml(order.id)}" class="status-select">
+          <option value="pending" ${status === "pending" ? "selected" : ""}>Pending</option>
+          <option value="processing" ${status === "processing" ? "selected" : ""}>Processing</option>
+          <option value="shipped" ${status === "shipped" ? "selected" : ""}>Shipped</option>
+          <option value="delivered" ${status === "delivered" ? "selected" : ""}>Delivered</option>
+          <option value="cancelled" ${status === "cancelled" ? "selected" : ""}>Cancelled</option>
         </select>
-        ${waLink ? `<a href="${waLink}" target="_blank" class="whatsapp-btn">Notify on WhatsApp</a>` : ""}
+        ${waLink ? `<a href="${escapeHtml(waLink)}" target="_blank" class="whatsapp-btn">Notify on WhatsApp</a>` : ""}
       </div>
     `;
 
